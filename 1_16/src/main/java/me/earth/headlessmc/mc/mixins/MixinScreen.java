@@ -46,6 +46,7 @@ public abstract class MixinScreen implements GuiScreen, GuiEventListener {
     @Override
     public void click(int x, int y, int button) {
         mouseClicked(x, y, button);
+        mouseReleased(x, y, button);
     }
 
     @Override
