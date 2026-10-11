@@ -6,6 +6,7 @@
   "mixins": [
     "IBootstrap",
     "IGuiContainer",
+    "IGuiScreen",
     "IMinecraft",
     "MixinEntityPlayerSP",
     "MixinFontRenderer",
