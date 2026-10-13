@@ -5,6 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.network.play.client.C01PacketChatMessage;
@@ -42,7 +44,11 @@ public abstract class MixinEntityClientPlayerMP implements Player {
 
     @Override
     public void closeScreen() {
-        if (Minecraft.getMinecraft().currentScreen != null) {
+        GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+        if (screen instanceof GuiContainer) {
+            // What Escape does on a container: tell the server the window closed, or it keeps it open.
+            Minecraft.getMinecraft().thePlayer.closeScreen();
+        } else if (screen != null) {
             Minecraft.getMinecraft().displayGuiScreen(null);
         }
     }
