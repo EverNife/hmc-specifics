@@ -46,7 +46,8 @@ public abstract class MixinLocalPlayer implements Player {
     @Override
     public void closeScreen() {
         if (Minecraft.getInstance().screen != null) {
-            Minecraft.getInstance().setScreen(null);
+            // onClose, not setScreen(null): a container screen tells the server its window closed there.
+            Minecraft.getInstance().screen.onClose();
         }
     }
 
