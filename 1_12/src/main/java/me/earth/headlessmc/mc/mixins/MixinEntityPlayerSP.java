@@ -5,6 +5,8 @@ import me.earth.headlessmc.mc.player.Player;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,7 +48,11 @@ public abstract class MixinEntityPlayerSP implements Player {
 
     @Override
     public void closeScreen() {
-        if (Minecraft.getMinecraft().currentScreen != null) {
+        GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+        if (screen instanceof GuiContainer) {
+            // What Escape does on a container: tell the server the window closed, or it keeps it open.
+            Minecraft.getMinecraft().player.closeScreen();
+        } else if (screen != null) {
             Minecraft.getMinecraft().displayGuiScreen(null);
         }
     }
