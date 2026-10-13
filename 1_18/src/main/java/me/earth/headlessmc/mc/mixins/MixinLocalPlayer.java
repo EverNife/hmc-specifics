@@ -37,7 +37,8 @@ public abstract class MixinLocalPlayer implements Player {
     @Override
     public void closeScreen() {
         if (Minecraft.getInstance().screen != null) {
-            Minecraft.getInstance().setScreen(null);
+            // What Escape does: onClose, where a container screen also tells the server its window closed.
+            Minecraft.getInstance().screen.onClose();
         }
     }
 
