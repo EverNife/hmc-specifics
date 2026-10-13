@@ -2,6 +2,7 @@ package me.earth.headlessmc.mc;
 
 import me.earth.headlessmc.mc.keyboard.Key;
 import me.earth.headlessmc.mc.keyboard.LegacyKeyboard;
+import me.earth.headlessmc.mc.mixins.IGuiScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiScreen;
@@ -50,7 +51,8 @@ public class McKeyHandler {
             }
 
             if (mc.currentScreen != null) {
-                mc.currentScreen.handleKeyboardInput();
+                // the console never feeds LWJGL, so the screen gets the key here instead of polling for it
+                ((IGuiScreen) mc.currentScreen).invokeKeyTyped(charOf(keyboard), key);
             } else {
                 if (key == 1) {
                     mc.displayInGameMenu();
@@ -152,6 +154,22 @@ public class McKeyHandler {
                 }
             }
         }
+    }
+
+    // LWJGL 2 names letter and digit keys by their character; every other key types nothing,
+    // which is the CHAR_NONE the game itself reports for Enter or the arrows.
+    private static char charOf(LegacyKeyboard keyboard) {
+        Key key = keyboard.getKey(keyboard.getEventKey());
+        if (key == null) {
+            return 0;
+        }
+
+        String name = key.getName();
+        if ("SPACE".equals(name)) {
+            return ' ';
+        }
+
+        return name.length() == 1 ? Character.toLowerCase(name.charAt(0)) : 0;
     }
 
     private static List<Key> findKeys() {
