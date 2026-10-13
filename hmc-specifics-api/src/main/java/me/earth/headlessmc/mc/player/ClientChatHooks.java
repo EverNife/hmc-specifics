@@ -1,6 +1,7 @@
 package me.earth.headlessmc.mc.player;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 /**
  * The loader-side hooks a typed chat line passes through before it leaves for the server.
@@ -49,7 +50,7 @@ public final class ClientChatHooks {
     /**
      * Offers the line to the loader's client-side command handler.
      *
-     * @param sender  the player the command runs as.
+     * @param sender  the player the command runs as, where the handler takes one.
      * @param message the line about to be sent.
      * @return true if the handler ran a command, meaning nothing should reach the server.
      */
@@ -60,6 +61,10 @@ public final class ClientChatHooks {
         }
 
         try {
+            if (Modifier.isStatic(executeCommand.getModifiers())) {
+                return (Boolean) executeCommand.invoke(null, message);
+            }
+
             return (Integer) executeCommand.invoke(handler, sender, message) != 0;
         } catch (Throwable t) {
             return false;
@@ -87,6 +92,11 @@ public final class ClientChatHooks {
             Object found = null;
             try {
                 Class<?> type = Class.forName("net.minecraftforge.client.ClientCommandHandler");
+                if (findStaticSendMessage(type)) {
+                    commandHandler = type;
+                    return type;
+                }
+
                 found = type.getField("instance").get(null);
                 // Matched by SHAPE, never by name: this method implements a Minecraft interface,
                 // so remapping renames it while the class around it keeps its own name. Taking
@@ -107,6 +117,22 @@ public final class ClientChatHooks {
         }
 
         return commandHandler;
+    }
+
+    // The handler Forge brought back in 1.18 is a static sendMessage(String) answering whether it
+    // ran a command; the older one is an instance taking the sender and answering a count.
+    private static boolean findStaticSendMessage(Class<?> type) {
+        try {
+            Method method = type.getMethod("sendMessage", String.class);
+            if (Modifier.isStatic(method.getModifiers()) && method.getReturnType() == boolean.class) {
+                executeCommand = method;
+                return true;
+            }
+        } catch (NoSuchMethodException ignored) {
+            // an era with the instance handler
+        }
+
+        return false;
     }
 
 }

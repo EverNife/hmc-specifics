@@ -1,5 +1,6 @@
 package me.earth.headlessmc.mc.mixins;
 
+import me.earth.headlessmc.mc.player.ClientChatHooks;
 import me.earth.headlessmc.mc.player.Player;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -9,13 +10,24 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.network.play.client.C16PacketClientStatus;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Invoker;
+import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(EntityPlayerSP.class)
 public abstract class MixinEntityPlayerSP implements Player {
+    @Shadow
+    public abstract void sendChatMessage(String message);
+
     @Override
-    @Invoker("sendChatMessage")
-    public abstract void sendMessage(String message);
+    public void sendMessage(String message) {
+        // The chat GUI offers the line to the client command handler before sending it, and this
+        // path never opens that GUI - without this, a client-side command typed on the console
+        // reaches the server instead of its own handler. This era has no client chat event.
+        if (ClientChatHooks.consumedAsCommand(this, message)) {
+            return;
+        }
+
+        this.sendChatMessage(message);
+    }
 
     @Override
     public void openMenu() {
