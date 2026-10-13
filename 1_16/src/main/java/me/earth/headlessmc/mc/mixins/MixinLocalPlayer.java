@@ -1,6 +1,5 @@
 package me.earth.headlessmc.mc.mixins;
 
-import me.earth.headlessmc.mc.player.ClientChatHooks;
 import me.earth.headlessmc.mc.player.Player;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -15,15 +14,7 @@ public abstract class MixinLocalPlayer implements Player {
 
     @Override
     public void sendMessage(String message) {
-        // What the chat screen does before sending, and the only place this path runs it: this era
-        // has no client command API, so a mod intercepting the chat event is how a client-side
-        // command is claimed before it reaches the server.
-        String line = ClientChatHooks.onSend(message);
-        if (line == null) {
-            return;
-        }
-
-        this.chat(line);
+        this.chat(message);
     }
 
     @Override
@@ -46,7 +37,7 @@ public abstract class MixinLocalPlayer implements Player {
     @Override
     public void closeScreen() {
         if (Minecraft.getInstance().screen != null) {
-            // onClose, not setScreen(null): a container screen tells the server its window closed there.
+            // What Escape does: onClose, where a container screen also tells the server its window closed.
             Minecraft.getInstance().screen.onClose();
         }
     }
